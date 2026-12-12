@@ -1,0 +1,131 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # string.is v1.38.0 is a
+    # privacy-friendly string
+    # toolkit for developers: it
+    # detects the format of a
+    # pasted string (JSON, YAML,
+    # CSV, JWT, Base64, HTML,
+    # timestamps, UUIDs and
+    # more) and converts it to
+    # other formats. Packaged
+    # unmodified from the
+    # upstream author's Docker
+    # Hub image
+    # daveperrett/string-is:v1.38.0,
+    # version-pinned for amd64
+    # and arm64 (verified from
+    # the Docker Hub API), not a
+    # floating tag. v1.38.0 is
+    # the latest upstream
+    # release. One stateless
+    # container (Next.js
+    # standalone server); no
+    # database or external
+    # service is needed.
+    # Licence: AGPL-3.0 (upstream
+    # LICENSE bundled verbatim
+    # as upstream-LICENSE.txt);
+    # string.is is a project of
+    # Dave Perrett / recurser.
+    image: daveperrett/string-is:v1.38.0
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # No volume is mounted on
+    # purpose: the app is
+    # stateless, conversion runs
+    # in the user's browser, and
+    # nothing is written to
+    # disk (verified live), so
+    # deleting the app removes
+    # everything. The text a
+    # user pastes is not sent
+    # to, stored by or logged
+    # by this server; only the
+    # optional Share button
+    # creates a link containing
+    # the input base64-encoded
+    # in the URL query.
+    # Web UI: http://<NAS>:18650/
+    # (3000 inside the
+    # container). No other port
+    # is published.
+    # WARNING: the app has no
+    # authentication at all - no
+    # account, login or
+    # password - so anyone who
+    # can reach this port can
+    # use the tool. Plain HTTP
+    # without encryption: keep
+    # it on a trusted LAN only
+    # and never publish port
+    # 18650 directly to the
+    # internet (see the .lang,
+    # disclosed in all 26
+    # languages).
+    ports:
+      - "18650:3000"
+    # No credential is packaged
+    # (there is no login to
+    # protect; see the warning
+    # above). The upstream image
+    # defaults would enable
+    # Plausible analytics for
+    # the string.is domain and
+    # Next.js telemetry, so this
+    # package clears
+    # NEXT_PUBLIC_ANALYTICS_DOMAIN
+    # and sets
+    # NEXT_TELEMETRY_DISABLED=1
+    # (verified live: the
+    # analytics provider is then
+    # not rendered at all).
+    # Third-party API
+    # disclosure: with those
+    # settings the server and
+    # the page send no data to
+    # any third-party API and no
+    # analytics or telemetry is
+    # sent; the page only
+    # contains ordinary footer
+    # links (github.com,
+    # plausible.io, string.is)
+    # that the user's browser
+    # follows only if clicked.
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - no_proxy=127.0.0.1,localhost
+      - NEXT_PUBLIC_ANALYTICS_DOMAIN=
+      - NEXT_TELEMETRY_DISABLED=1
+    # Runs as the image's own
+    # unprivileged nextjs user
+    # (uid/gid 1001), never
+    # root. No privileged mode,
+    # host networking, device
+    # access or docker socket
+    # is needed (3000 is above
+    # the privileged port range
+    # and nothing is written to
+    # disk).
+    user: "1001:1001"
+    # Healthcheck: real HTTP
+    # probe of the app itself
+    # (verified live: HTTP 200)
+    # using the Node.js runtime
+    # already in the image; the
+    # probe only talks to
+    # 127.0.0.1 inside the
+    # container.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+x-app-meta:
+  web:
+    port: 18650
+    protocol: http
